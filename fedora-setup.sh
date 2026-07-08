@@ -16,6 +16,7 @@
 #  - fd-find (not fd)
 #  - java-25-openjdk-devel (Fedora 44 ships Java 25, not 21)
 #  - Group names: development-tools / c-development (lowercase hyphenated)
+#  - 7zip replaces legacy p7zip/p7zip-plugins
 # ============================================================
 set -euo pipefail
 
@@ -55,7 +56,7 @@ info "Setting up system for user: ${BOLD}$REAL_USER${RESET}"
 # ── Fedora 44 uses DNF5 exclusively ──────────────────────────
 # DNF5 syntax: config-manager addrepo --from-repofile=<url>
 dnf_add_repo() {
-  dnf config-manager addrepo --from-repofile="$1"
+  dnf config-manager addrepo --from-repofile="$1" --overwrite
 }
 
 echo ""
@@ -82,8 +83,10 @@ log "RPM Fusion enabled"
 
 # ── 3. Essential CLI & System Packages ───────────────────────
 # NOTE: On Fedora 44 use fd-find (not fd) and fastfetch (not neofetch)
+#       7zip replaces legacy p7zip/p7zip-plugins
 info "Step 3/10 — Installing essential packages"
 dnf install -y \
+  7zip \
   bash-completion \
   bat \
   btop \
@@ -105,8 +108,6 @@ dnf install -y \
   net-tools \
   NetworkManager-tui \
   openssl \
-  p7zip \
-  p7zip-plugins \
   ripgrep \
   rsync \
   screen \
@@ -270,7 +271,7 @@ DNF_CONF="/etc/dnf/dnf.conf"
 grep -q "^max_parallel_downloads" "$DNF_CONF" \
   || echo "max_parallel_downloads=10" >> "$DNF_CONF"
 grep -q "^fastestmirror" "$DNF_CONF" \
-  || echo "fastestmirror=True" >> "$DNF_CONF"
+  || echo "fastestmirror=true" >> "$DNF_CONF"
 log "  DNF5 tuned (parallel downloads, fastest mirror)"
 
 # Kernel tweaks for N100 mini PC
@@ -312,11 +313,11 @@ git lfs install --system &>/dev/null || true
 log "  Git LFS initialised system-wide"
 
 # Autoremove
-dnf autoremove -y &>/dev/null
+dnf autoremove -y || true
 log "  Orphaned packages removed"
 
 # Reload systemd to clear any unit file warnings
-systemctl daemon-reload
+systemctl daemon-reload || true
 log "  systemd daemon reloaded"
 
 # ── Done ─────────────────────────────────────────────────────
